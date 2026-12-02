@@ -130,4 +130,9 @@ type RcptOptions struct {
 	// Time value of the RRVS= argument
 	// or the zero time if unset.
 	RequireRecipientValidSince time.Time
+
+	// Private carries parameters listed in Server.PrivateRcptParams, by
+	// upper-case name. On a Client, each is sent as NAME=value; a value must
+	// not hold spaces, control characters or '='.
+	Private map[string]string
 }
