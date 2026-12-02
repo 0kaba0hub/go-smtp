@@ -587,6 +587,20 @@ func (c *Client) Rcpt(to string, opts *RcptOptions) error {
 	if _, ok := c.ext["RRVS"]; ok && opts != nil && !opts.RequireRecipientValidSince.IsZero() {
 		sb.WriteString(fmt.Sprintf(" RRVS=%s", opts.RequireRecipientValidSince.Format(time.RFC3339)))
 	}
+	if opts != nil {
+		params := make([]string, 0, len(opts.Private))
+		for name, v := range opts.Private {
+			if !privateValueOK(name) || !privateValueOK(v) {
+				return errors.New("smtp: malformed private RCPT parameter")
+			}
+			params = append(params, strings.ToUpper(name)+"="+v)
+		}
+		sort.Strings(params)
+		for _, p := range params {
+			sb.WriteString(" ")
+			sb.WriteString(p)
+		}
+	}
 	if _, _, err := c.cmd(25, "%s", sb.String()); err != nil {
 		return err
 	}
@@ -1013,6 +1027,20 @@ func isASCII(s string) bool {
 func allASCII(ss []string) bool {
 	for _, s := range ss {
 		if !isASCII(s) {
+			return false
+		}
+	}
+	return true
+}
+
+// privateValueOK reports whether s fits a private RCPT parameter: printable
+// ASCII without space or '=', and not empty.
+func privateValueOK(s string) bool {
+	if s == "" {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		if s[i] <= ' ' || s[i] > '~' || s[i] == '=' {
 			return false
 		}
 	}

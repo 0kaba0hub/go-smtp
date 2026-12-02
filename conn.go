@@ -302,6 +302,9 @@ func (c *Conn) handleGreet(enhanced bool, arg string) {
 	if c.server.EnableRRVS {
 		caps = append(caps, "RRVS")
 	}
+	for _, name := range c.server.PrivateRcptParams {
+		caps = append(caps, strings.ToUpper(name))
+	}
 	if c.server.EnableDELIVERBY {
 		if c.server.MinimumDeliverByTime == 0 {
 			caps = append(caps, "DELIVERBY")
@@ -792,8 +795,14 @@ func (c *Conn) handleRcpt(arg string) {
 			}
 			opts.RequireRecipientValidSince = rrvsTime
 		default:
-			c.writeResponse(500, EnhancedCode{5, 5, 4}, "Unknown RCPT TO argument")
-			return
+			if !c.server.privateRcptParam(key) {
+				c.writeResponse(500, EnhancedCode{5, 5, 4}, "Unknown RCPT TO argument")
+				return
+			}
+			if opts.Private == nil {
+				opts.Private = map[string]string{}
+			}
+			opts.Private[key] = value
 		}
 	}
 

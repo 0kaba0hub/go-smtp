@@ -9,6 +9,7 @@ import (
 	"log"
 	"net"
 	"os"
+	"strings"
 	"sync"
 	"time"
 )
@@ -62,6 +63,12 @@ type Server struct {
 	// AcceptORCPT takes the RCPT ORCPT parameter (RFC 3461) without DSN being
 	// enabled or advertised, for an LMTP server behind a proxy that sends it.
 	AcceptORCPT bool
+
+	// PrivateRcptParams lists RCPT parameters private to this server, each
+	// named with the "X" prefix. Each is advertised in EHLO/LHLO as its own
+	// keyword and taken on RCPT into RcptOptions.Private; a server without
+	// it refuses them as unknown. Values are never logged by the server.
+	PrivateRcptParams []string
 
 	// Advertise REQUIRETLS (RFC 8689) capability.
 	// Should be used only if backend supports it.
@@ -340,4 +347,15 @@ func (s *Server) Shutdown(ctx context.Context) error {
 	case <-connDone:
 		return err
 	}
+}
+
+// privateRcptParam reports whether key, upper-case as parsed, is one of
+// PrivateRcptParams.
+func (s *Server) privateRcptParam(key string) bool {
+	for _, name := range s.PrivateRcptParams {
+		if strings.EqualFold(name, key) {
+			return true
+		}
+	}
+	return false
 }
